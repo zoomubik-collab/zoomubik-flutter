@@ -558,6 +558,38 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// Comprueba que el WebView sigue vivo tras volver de segundo plano.
+  /// Si no responde en 2 s o la página está vacía, recarga (o recarga la URL
+  /// actual si el reload no basta).
+  Future<void> _comprobarWebViewVivo() async {
+    final c = _controller;
+    if (c == null) return;
+    bool vivo = false;
+    try {
+      final r = await c.evaluateJavascript(source: """
+        (function() {
+          if (typeof document === 'undefined' || !document.body) return 'vacio';
+          if (document.body.children.length === 0) return 'vacio';
+          document.dispatchEvent(new Event('zm_app_resumed'));
+          return 'ok';
+        })();
+      """).timeout(const Duration(seconds: 2));
+      vivo = (r == 'ok');
+    } catch (_) {
+      vivo = false;
+    }
+    if (!vivo && mounted) _recargarWebViewMuerto();
+  }
+
+  void _recargarWebViewMuerto() {
+    final c = _controller;
+    if (c == null) return;
+    if (mounted) setState(() { _isLoading = true; _isOffline = false; });
+    final url = _currentUrl.isNotEmpty ? _currentUrl : 'https://zoomubik.com';
+    // loadUrl en vez de reload(): si el proceso murió, reload() puede no hacer nada.
+    c.loadUrl(urlRequest: URLRequest(url: WebUri(url)));
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Pausamos el sondeo cuando la app no está en primer plano:
@@ -569,12 +601,12 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
     // de refrescar la vista al terminar.
     if (_esperandoMedia) return;
     if (state == AppLifecycleState.resumed && _controller != null) {
-      _controller!.evaluateJavascript(source: """
-        (function() {
-          if (typeof document.body === 'undefined' || document.body === null) { location.reload(); return; }
-          document.dispatchEvent(new Event('zm_app_resumed'));
-        })();
-      """).catchError((_) => _controller?.reload());
+      // Android/iOS pueden matar el proceso del WebView mientras la app está en
+      // segundo plano (poca memoria). Al volver queda la pantalla en blanco y
+      // evaluateJavascript no falla: se queda colgado o devuelve null. Por eso
+      // se hace una comprobación con tiempo límite y, si la página no responde
+      // o está vacía, se recarga.
+      _comprobarWebViewVivo();
       _hideAppBanners(_controller!);
       _checkAndSendToken();
     }
@@ -1724,6 +1756,14 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                     await Future.delayed(const Duration(milliseconds: 400));
                     await _checkAndSendToken();
                     _monitorUserChanges();
+                  },
+                  // El sistema mató el proceso del WebView (poca memoria): recargar
+                  // en vez de dejar la pantalla en blanco.
+                  onRenderProcessGone: (controller, detail) {
+                    if (mounted) _recargarWebViewMuerto();
+                  },
+                  onWebContentProcessDidTerminate: (controller) {
+                    if (mounted) _recargarWebViewMuerto();
                   },
                   onReceivedError: (controller, request, error) {
                     // Mostrar pantalla offline en cualquier error de red.
