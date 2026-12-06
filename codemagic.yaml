@@ -1,7 +1,7 @@
 workflows:
   ios-workflow:
     name: iOS Build & Upload to App Store (Flutter)
-    instance_type: mac_mini_m1
+    instance_type: mac_mini_m2
     max_build_duration: 120
     environment:
       flutter: 3.35.7
@@ -74,7 +74,7 @@ workflows:
         api_key: $APP_STORE_CONNECT_PRIVATE_KEY
         key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
         issuer_id: $APP_STORE_CONNECT_ISSUER_ID
-        submit_to_testflight: true
+        submit_to_testflight: false
   android-workflow:
     name: Android Build (Flutter)
     instance_type: linux_x2
