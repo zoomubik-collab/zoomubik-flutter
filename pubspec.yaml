@@ -1,7 +1,7 @@
 name: zoomubik
 description: A minimal Flutter app for Zoomubik.
 publish_to: 'none'
-version: 1.2.7+259
+version: 1.2.8+260
 environment:
   sdk: '>=3.0.0 <4.0.0'
   flutter: '>=3.16.0'
@@ -21,6 +21,7 @@ dependencies:
   image_picker: ^1.1.2
   flutter_local_notifications: ^18.0.1
   in_app_review: ^2.0.9
+  url_launcher: ^6.3.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
