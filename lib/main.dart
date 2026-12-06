@@ -1514,7 +1514,7 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                   initialSettings: InAppWebViewSettings(
                     javaScriptEnabled: true, domStorageEnabled: true, databaseEnabled: true,
                     cacheEnabled: true, useHybridComposition: true, hardwareAcceleration: true,
-                    userAgent: "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 ZoomubikApp/1.2.0",
+                    userAgent: "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 ZoomubikApp/1.2.8",
                     // Cookies de sesión en Android: necesario para que la cookie de login
                     // (incluida la que se crea por AJAX) se acepte y persista en el WebView.
                     thirdPartyCookiesEnabled: true,
