@@ -115,10 +115,13 @@ workflows:
           flutter build appbundle --release --build-number=$(($BUILD_NUMBER + 1020))
           # Build APK
           flutter build apk --release --build-number=$(($BUILD_NUMBER + 1020))
-          # Copiar desde las rutas exactas de Flutter
+          # Este proyecto NO redirige el directorio build (android/build.gradle.kts
+          # sin newBuildDir), asi que Gradle deja las salidas en android/app/build.
+          # Rutas exactas (sin find):
+          echo "=== Salidas de Gradle ===" && ls -R $CM_BUILD_DIR/android/app/build/outputs | head -40
           mkdir -p $CM_BUILD_DIR/artifacts
-          cp $CM_BUILD_DIR/build/app/outputs/bundle/release/*.aab $CM_BUILD_DIR/artifacts/
-          cp $CM_BUILD_DIR/build/app/outputs/flutter-apk/app-release.apk $CM_BUILD_DIR/artifacts/
+          cp $CM_BUILD_DIR/android/app/build/outputs/bundle/release/app-release.aab $CM_BUILD_DIR/artifacts/
+          cp $CM_BUILD_DIR/android/app/build/outputs/apk/release/app-release.apk $CM_BUILD_DIR/artifacts/
           echo "=== Artefactos recogidos ===" && ls -lh $CM_BUILD_DIR/artifacts/
           # Fallar si no hay nada
           ls $CM_BUILD_DIR/artifacts/*.aab || exit 1
