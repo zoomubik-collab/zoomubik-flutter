@@ -115,12 +115,10 @@ workflows:
           flutter build appbundle --release --build-number=$(($BUILD_NUMBER + 1020))
           # Build APK
           flutter build apk --release --build-number=$(($BUILD_NUMBER + 1020))
-          # Buscar y copiar donde estén realmente
+          # Copiar desde las rutas exactas de Flutter
           mkdir -p $CM_BUILD_DIR/artifacts
-          echo "=== Buscando AAB ===" && find $CM_BUILD_DIR -name "*.aab" 2>/dev/null
-          echo "=== Buscando APK ===" && find $CM_BUILD_DIR -name "*.apk" 2>/dev/null
-          find $CM_BUILD_DIR -name "*.aab" -exec cp {} $CM_BUILD_DIR/artifacts/ \;
-          find $CM_BUILD_DIR -name "*.apk" -exec cp {} $CM_BUILD_DIR/artifacts/ \;
+          cp $CM_BUILD_DIR/build/app/outputs/bundle/release/*.aab $CM_BUILD_DIR/artifacts/
+          cp $CM_BUILD_DIR/build/app/outputs/flutter-apk/app-release.apk $CM_BUILD_DIR/artifacts/
           echo "=== Artefactos recogidos ===" && ls -lh $CM_BUILD_DIR/artifacts/
           # Fallar si no hay nada
           ls $CM_BUILD_DIR/artifacts/*.aab || exit 1
