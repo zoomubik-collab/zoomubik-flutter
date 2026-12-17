@@ -596,6 +596,11 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
     // Pausamos el sondeo cuando la app no está en primer plano:
     // ahorra batería del usuario y peticiones al servidor.
     _appActive = (state == AppLifecycleState.resumed);
+    // Al irse a segundo plano, guardar la sesion: es el ultimo momento seguro
+    // antes de que el sistema pueda matar la app.
+    if (state == AppLifecycleState.paused && _lastUserId > 0) {
+      _saveCookies();
+    }
     // Si estamos volviendo de la cámara/galería nativa, NO tocar el WebView:
     // un reload aquí destruiría el modal abierto y la foto recién tomada se
     // perdería (la promesa del handler quedaría huérfana). El handler se encarga
@@ -707,10 +712,7 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
     // Antes de abrir el login, limpiar las cookies de sesión "a medias" que el
     // WebView de Android puede dejar corruptas (causa del "usuario o contraseña
     // incorrecta" al re-loguearse). Así el login parte de un estado limpio.
-    try {
-      await CookieManager.instance().deleteCookies(url: WebUri("https://zoomubik.com"));
-      await CookieManager.instance().deleteCookies(url: WebUri("https://www.zoomubik.com"));
-    } catch (_) {}
+    await _borrarCookiesSesion();
     _controller?.evaluateJavascript(source: """
       (function() {
         // Modal global del header (el correcto: Google + Apple + email)
@@ -1087,6 +1089,7 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
       try { await FirebaseMessaging.instance.deleteToken(); } catch (_) {}
       _fcmToken = null;
     }
+    await _borrarRespaldoCookies();
     _navigateTo('https://zoomubik.com/logout/');
   }
 
@@ -1129,6 +1132,10 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
           final oldId = _lastUserId;
           _lastUserId = 0;
           _zeroStrikes = 0;
+          // La sesion guardada ya no es valida en el servidor: no volver a
+          // restaurarla en el proximo arranque (dejaria una cookie caducada que
+          // puede tapar a la buena cuando el usuario vuelva a entrar).
+          await _borrarRespaldoCookies();
           if (mounted) setState(() { _avatarUrl = null; _unreadCount = 0; _notifCount = 0; _esProfesional = false; _estadoProfesional = ''; _soloIntencionProf = false; });
           // Recargar la página tras detectar logout para que el modal de login
           // tenga un nonce fresco y no dé "usuario o contraseña incorrecta".
@@ -1357,36 +1364,96 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
     }
   }
 
+  // Respaldo de la sesion de WordPress en disco, por si el WebView pierde sus
+  // cookies (iOS descarta las cookies "de sesion" al cerrar la app; Android
+  // puede perderlas si el sistema mata el proceso antes de escribirlas).
+  //
+  // Reglas para no estropear una sesion buena:
+  //  - Solo se restaura si el WebView NO tiene ya una cookie de login.
+  //  - Se restaura con el MISMO dominio y ruta que tenia la original. Antes, si
+  //    el dominio no se conocia (Android) se forzaba ".zoomubik.com": eso creaba
+  //    una segunda cookie con el mismo nombre que la de WordPress. Si estaba
+  //    caducada, el navegador la enviaba primero y el servidor veia al usuario
+  //    como NO logueado aunque acabase de entrar. Ademas la limpieza previa al
+  //    login no la borraba, asi que se quedaba ahi para siempre.
+  //  - No se restauran cookies ya caducadas.
+  static const _kCookieNames = ['wordpress', 'wp-', 'wp_'];
+  static bool _esCookieWp(String n) => _kCookieNames.any((p) => n.startsWith(p));
+
   Future<void> _restoreCookies() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString("wp_cookies");
-    if (saved == null) return;
-    final List cookies = jsonDecode(saved);
-    for (final c in cookies) {
-      await CookieManager.instance().setCookie(
-        url: WebUri("https://zoomubik.com"),
-        name: c["name"], value: c["value"],
-        domain: c["domain"] ?? ".zoomubik.com",
-        isHttpOnly: c["isHttpOnly"] ?? false,
-        isSecure: c["isSecure"] ?? false,
-        expiresDate: c["expiresDate"],
-      );
-    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await _migrarCookiesAntiguas(prefs);
+      final saved = prefs.getString("wp_cookies");
+      if (saved == null) return;
+      final actuales = await CookieManager.instance().getCookies(url: WebUri("https://zoomubik.com"));
+      if (actuales.any((c) => c.name.startsWith("wordpress_logged_in"))) return;
+      final ahora = DateTime.now().millisecondsSinceEpoch;
+      final List cookies = jsonDecode(saved);
+      for (final c in cookies) {
+        final name = c["name"];
+        if (name is! String || !_esCookieWp(name)) continue;
+        final exp = c["expiresDate"];
+        if (exp is int && exp <= ahora) continue;
+        await CookieManager.instance().setCookie(
+          url: WebUri("https://zoomubik.com"),
+          name: name, value: c["value"] ?? "",
+          path: c["path"] ?? "/",
+          domain: c["domain"],
+          isHttpOnly: c["isHttpOnly"] ?? false,
+          isSecure: c["isSecure"] ?? false,
+          expiresDate: exp is int ? exp : null,
+        );
+      }
+    } catch (_) {}
+  }
+
+  // Una sola vez: borra las copias ".zoomubik.com" que creaban las versiones
+  // anteriores de la app. Si la sesion era buena, _restoreCookies() la vuelve a
+  // poner justo despues (ya con el dominio correcto), asi que nadie pierde la sesion.
+  Future<void> _migrarCookiesAntiguas(SharedPreferences prefs) async {
+    if (prefs.getBool("cookies_migradas_v2") == true) return;
+    try {
+      await CookieManager.instance().deleteCookies(url: WebUri("https://zoomubik.com"), domain: ".zoomubik.com");
+    } catch (_) {}
+    await prefs.setBool("cookies_migradas_v2", true);
   }
 
   Future<void> _saveCookies() async {
-    final cookies = await CookieManager.instance().getCookies(url: WebUri("https://zoomubik.com"));
-    if (cookies.isEmpty) return;
-    // Solo guardamos si hay sesión iniciada, para no machacar las cookies buenas con unas de "deslogueado".
-    final loggedIn = cookies.any((c) => c.name.startsWith("wordpress_logged_in"));
-    if (!loggedIn) return;
-    final prefs = await SharedPreferences.getInstance();
-    final data = cookies.map((c) => {
-      "name": c.name, "value": c.value, "domain": c.domain,
-      "isHttpOnly": c.isHttpOnly, "isSecure": c.isSecure,
-      "expiresDate": c.expiresDate,
-    }).toList();
-    await prefs.setString("wp_cookies", jsonEncode(data));
+    try {
+      final cookies = await CookieManager.instance().getCookies(url: WebUri("https://zoomubik.com"));
+      if (cookies.isEmpty) return;
+      // Solo guardamos si hay sesión iniciada, para no machacar las cookies buenas con unas de "deslogueado".
+      final loggedIn = cookies.any((c) => c.name.startsWith("wordpress_logged_in"));
+      if (!loggedIn) return;
+      final prefs = await SharedPreferences.getInstance();
+      final data = cookies.where((c) => _esCookieWp(c.name)).map((c) => {
+        "name": c.name, "value": c.value, "domain": c.domain, "path": c.path,
+        "isHttpOnly": c.isHttpOnly, "isSecure": c.isSecure,
+        "expiresDate": c.expiresDate,
+      }).toList();
+      await prefs.setString("wp_cookies", jsonEncode(data));
+    } catch (_) {}
+  }
+
+  Future<void> _borrarRespaldoCookies() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove("wp_cookies");
+    } catch (_) {}
+  }
+
+  // Limpieza completa antes de iniciar sesion: cookies del WebView (con y sin
+  // dominio explicito, en zoomubik.com y www) y el respaldo en disco.
+  Future<void> _borrarCookiesSesion() async {
+    await _borrarRespaldoCookies();
+    final cm = CookieManager.instance();
+    for (final u in ["https://zoomubik.com", "https://www.zoomubik.com"]) {
+      try { await cm.deleteCookies(url: WebUri(u)); } catch (_) {}
+    }
+    for (final d in [".zoomubik.com", "zoomubik.com", "www.zoomubik.com", ".www.zoomubik.com"]) {
+      try { await cm.deleteCookies(url: WebUri("https://zoomubik.com"), domain: d); } catch (_) {}
+    }
   }
 
   Future<void> _hideAppBanners(InAppWebViewController controller) async {
