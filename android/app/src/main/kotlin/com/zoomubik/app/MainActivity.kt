@@ -24,6 +24,14 @@ class MainActivity : FlutterActivity() {
         cookieManager.flush()
     }
 
+    // Al salir de la app (botón de inicio, cambiar de app...) escribir YA las
+    // cookies en disco. El WebView solo lo hace cada ~30 s: si el sistema mataba
+    // la app antes, se perdía la cookie de login y al volver pedía entrar otra vez.
+    override fun onPause() {
+        super.onPause()
+        try { CookieManager.getInstance().flush() } catch (_: Exception) {}
+    }
+
     // ── HÁPTICO NATIVO ──────────────────────────────────────────────────────
     // El plugin "vibration" solo manda "vibra X ms con amplitud Y", y en muchos
     // Android eso se siente flojo aunque la amplitud sea la máxima. Aquí se usan
