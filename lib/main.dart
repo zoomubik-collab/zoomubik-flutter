@@ -871,12 +871,24 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                         );
                       },
                     ),
+                    // 1.2.10: salida clara para quien se registro como profesional por
+                    // error y aun no ha enviado la ficha.
+                    if (_esProfesional && _soloIntencionProf)
+                      _cuentaOpcion(icon: Icons.undo_rounded, color: const Color(0xFF5F6B7A), title: 'Volver a particular', subtitle: 'Cancela el alta de profesional', onTap: () {
+                        Navigator.pop(context); setState(() => _selectedTab = 0); _navigateTo('https://zoomubik.com/?no_soy_profesional=1');
+                      }),
                     // Ofertas (solo particulares, igual que en la web): las del
                     // anuncio propio. Antes solo se llegaba por Mis anuncios y por
                     // la campanita/push.
                     if (!_esProfesional)
                       _cuentaOpcion(icon: Icons.local_offer_outlined, color: const Color(0xFF16A34A), title: 'Ofertas', subtitle: 'Las ofertas de tus anuncios', onTap: () {
                         Navigator.pop(context); setState(() => _selectedTab = 4); _navigateTo('https://zoomubik.com/mis-ofertas/');
+                      }),
+                    // 1.2.10: entrada para hacerse profesional desde cualquier cuenta de
+                    // particular (el profesional ya tiene "Mi panel").
+                    if (!_esProfesional)
+                      _cuentaOpcion(icon: Icons.storefront_outlined, color: const Color(0xFF15418A), title: 'Soy profesional', subtitle: 'Aparece en el directorio de profesionales', onTap: () {
+                        Navigator.pop(context); setState(() => _selectedTab = 4); _navigateTo('https://zoomubik.com/profesionales/registro/');
                       }),
                     // Ajustes (antes "Mi cuenta"): privacidad, avisos, correo,
                     // contraseña y ELIMINAR CUENTA. Apple exige que el borrado sea
@@ -1839,7 +1851,11 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                       // particular). La barra nativa no se entera sola: se
                       // vuelve a preguntar al servidor. Solo en esas URLs, para
                       // no lanzar una peticion en cada pagina que visite.
-                      if (_lastUserId > 0 && nuevaUrl.contains('/profesionales/')) {
+                      // 1.2.10: tambien en cualquier pagina mientras la cuenta figura como
+                      // profesional, o al volver con ?no_soy_profesional=1. El boton
+                      // "Volver a particular" lleva a la portada (no a /profesionales/),
+                      // asi que sin esto la barra nativa no se enteraba del cambio.
+                      if (_lastUserId > 0 && (nuevaUrl.contains('/profesionales/') || nuevaUrl.contains('no_soy_profesional') || _esProfesional)) {
                         _fetchEsProfesional(_lastUserId);
                       }
                       setState(() { _currentUrl = nuevaUrl; _isLoading = false; _isOffline = false; _selectedTab = _tabFromUrl(nuevaUrl, esProfesional: _esProfesional, fichaProfesionalUrl: _fichaProfesionalUrl); });
@@ -2155,11 +2171,19 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
               child: const Icon(Icons.add_rounded, color: Colors.white, size: 26),
             ),
             const SizedBox(height: 3),
-            Text(
-              !_esProfesional
-                  ? 'Publicar'
-                  : (_soloIntencionProf ? 'Completar alta' : 'Mi panel'),
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF15418A)),
+            // 1.2.10: una sola linea y centrada ("Completar alta" se partia en dos
+            // y la segunda linea quedaba descentrada). FittedBox la encoge si no cabe.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                !_esProfesional
+                    ? 'Publicar'
+                    : (_soloIntencionProf ? 'Completar alta' : 'Mi panel'),
+                maxLines: 1,
+                softWrap: false,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF15418A)),
+              ),
             ),
           ],
         ),
