@@ -689,6 +689,12 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
       return;
     }
     if (index == 4) {
+      // 1.2.14: sin sesion confirmada no se abre "Mi cuenta" (era un desplegable
+      // sin sentido que ademas tapaba el login): se abre el login.
+      if (_lastUserId == 0) {
+        _triggerLoginModal();
+        return;
+      }
       _showCuentaSheet();
       return;
     }
