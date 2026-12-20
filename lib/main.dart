@@ -891,6 +891,14 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                       _cuentaOpcion(icon: Icons.undo_rounded, color: const Color(0xFF5F6B7A), title: 'Volver a particular', subtitle: 'Cancela el alta de profesional', onTap: () {
                         Navigator.pop(context); setState(() => _selectedTab = 0); _navigateTo('https://zoomubik.com/?no_soy_profesional=1');
                       }),
+                    // 1.2.13: con la aprobacion automatica, quien se registra por error queda
+                    // activo al instante. La salida se queda SIEMPRE en el menu para cuentas con
+                    // ficha (pendiente o activa): lleva al panel y abre el aviso de "Darse de baja
+                    // como profesional" (?zm_baja=1), que avisa de lo que se pierde.
+                    if (_esProfesional && !_soloIntencionProf && (_estadoProfesional == 'activo' || _estadoProfesional == 'pendiente'))
+                      _cuentaOpcion(icon: Icons.undo_rounded, color: const Color(0xFF5F6B7A), title: 'Volver a particular', subtitle: 'Deja de ser profesional', onTap: () {
+                        Navigator.pop(context); setState(() => _selectedTab = 2); _navigateTo('https://zoomubik.com/profesionales/mi-panel/?zm_baja=1');
+                      }),
                     // Ofertas (solo particulares, igual que en la web): las del
                     // anuncio propio. Antes solo se llegaba por Mis anuncios y por
                     // la campanita/push.
