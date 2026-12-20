@@ -615,6 +615,9 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
       _comprobarWebViewVivo();
       _hideAppBanners(_controller!);
       _checkAndSendToken();
+      // 1.2.12: el estado profesional/particular pudo cambiar mientras la app
+      // estaba en segundo plano (cuenta cambiada desde el navegador).
+      if (_lastUserId > 0) { _fetchEsProfesional(_lastUserId, recargarSiCambia: true); }
     }
     // Primera instalacion: si aun no se ha podido detectar la provincia (permiso
     // contestado tarde, GPS en frio...), se reintenta al volver a la app.
@@ -755,6 +758,12 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
       if (_lastUserId > 0) {
         try {
           await _fetchUserAvatar(_lastUserId).timeout(const Duration(milliseconds: 700));
+        } catch (_) {}
+      }
+      // 1.2.12: estado profesional al dia antes de dibujar el menu (max 1 s).
+      if (_lastUserId > 0) {
+        try {
+          await _fetchEsProfesional(_lastUserId, recargarSiCambia: true).timeout(const Duration(seconds: 1));
         } catch (_) {}
       }
       if (!mounted) {
@@ -1252,10 +1261,13 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
     } catch (e) {}
   }
 
-  Future<void> _fetchEsProfesional(int userId) async {
+  Future<void> _fetchEsProfesional(int userId, {bool recargarSiCambia = false}) async {
     try {
+      // 1.2.12: parametro 't' y cabeceras no-cache para que ninguna cache (servidor,
+      // CDN o cliente) devuelva un estado antiguo de la cuenta.
       final response = await http.get(
-        Uri.parse("https://www.zoomubik.com/wp-json/zoomubik/v1/is-professional?user_id=$userId"),
+        Uri.parse("https://www.zoomubik.com/wp-json/zoomubik/v1/is-professional?user_id=$userId&t=${DateTime.now().millisecondsSinceEpoch}"),
+        headers: const {'Cache-Control': 'no-cache', 'Pragma': 'no-cache'},
       ).timeout(const Duration(seconds: 8));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -1269,12 +1281,19 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
         // Registrado como profesional pero sin ficha enviada todavia.
         final soloIntencion = data['solo_intencion'] as bool? ?? false;
         if (mounted) {
+          final cambio = _esProfesional != esProf || _estadoProfesional != estado || _soloIntencionProf != soloIntencion;
           setState(() {
             _esProfesional = esProf;
             _estadoProfesional = estado;
             _soloIntencionProf = soloIntencion;
             _fichaProfesionalUrl = url;
           });
+          // La cuenta cambio fuera de la app (p. ej. se paso a particular desde el
+          // navegador): la pagina cargada en el WebView sigue mostrando la barra
+          // amarilla antigua, asi que se recarga.
+          if (cambio && recargarSiCambia && _controller != null && _currentUrl.isNotEmpty) {
+            _controller!.loadUrl(urlRequest: URLRequest(url: WebUri(_currentUrl)));
+          }
         }
       }
     } catch (e) {}
