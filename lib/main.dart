@@ -786,7 +786,7 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
             children: [
               const SizedBox(height: 10),
               Container(width: 44, height: 5, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(3))),
-              const SizedBox(height: 18),
+              const SizedBox(height: 10),
               // Cabecera con avatar
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -799,10 +799,10 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                         gradient: LinearGradient(colors: [Color(0xFF3BA1DA), Color(0xFF15418A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
                       ),
                       child: CircleAvatar(
-                        radius: 28,
+                        radius: 22,
                         backgroundColor: Colors.white,
                         backgroundImage: (_avatarUrl != null && _avatarUrl!.isNotEmpty) ? NetworkImage(_avatarUrl!) : null,
-                        child: (_avatarUrl == null || _avatarUrl!.isEmpty) ? const Icon(Icons.person_rounded, color: Color(0xFF15418A), size: 30) : null,
+                        child: (_avatarUrl == null || _avatarUrl!.isEmpty) ? const Icon(Icons.person_rounded, color: Color(0xFF15418A), size: 26) : null,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -817,7 +817,7 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               Flexible(
                 child: SingleChildScrollView(
               child: Padding(
@@ -828,7 +828,7 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                     // el profesional repite lo que ya hace "Mi panel", asi que no
                     // se le muestra, igual que en la web.
                     if (!_esProfesional)
-                      _cuentaOpcion(icon: Icons.person_rounded, color: const Color(0xFF3BA1DA), title: 'Mi perfil', subtitle: 'Tus fotos y lo que ven los demás', onTap: () {
+                      _cuentaOpcion(icon: Icons.person_rounded, color: const Color(0xFF3BA1DA), title: 'Mi perfil', subtitle: 'Tus fotos y tu perfil', onTap: () {
                         Navigator.pop(context); setState(() => _selectedTab = 4); _navigateTo('https://zoomubik.com/mi-perfil/');
                       }),
                     if (_esProfesional)
@@ -892,20 +892,20 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                     // 1.2.10: entrada para hacerse profesional desde cualquier cuenta de
                     // particular (el profesional ya tiene "Mi panel").
                     if (!_esProfesional)
-                      _cuentaOpcion(icon: Icons.storefront_outlined, color: const Color(0xFF15418A), title: 'Soy profesional', subtitle: 'Aparece en el directorio de profesionales', onTap: () {
+                      _cuentaOpcion(icon: Icons.storefront_outlined, color: const Color(0xFF15418A), title: 'Soy profesional', subtitle: 'Directorio de profesionales', onTap: () {
                         Navigator.pop(context); setState(() => _selectedTab = 4); _navigateTo('https://zoomubik.com/profesionales/registro/');
                       }),
                     // Ajustes (antes "Mi cuenta"): privacidad, avisos, correo,
                     // contraseña y ELIMINAR CUENTA. Apple exige que el borrado sea
                     // accesible desde la propia app, y el profesional no llega por
                     // "Mi perfil" porque no lo ve.
-                    _cuentaOpcion(icon: Icons.settings_outlined, color: const Color(0xFF5F6B7A), title: 'Ajustes', subtitle: 'Privacidad, contraseña y darte de baja', onTap: () {
+                    _cuentaOpcion(icon: Icons.settings_outlined, color: const Color(0xFF5F6B7A), title: 'Ajustes', subtitle: 'Privacidad y contraseña', onTap: () {
                       Navigator.pop(context); setState(() => _selectedTab = 4); _navigateTo('https://zoomubik.com/ajustes/');
                     }),
                     _cuentaOpcion(icon: Icons.notifications_none_rounded, color: const Color(0xFFFF9500), title: 'Notificaciones', subtitle: 'Tus avisos', badge: _notifCount, onTap: () {
                       Navigator.pop(context); setState(() { _selectedTab = 5; _notifCount = 0; }); _navigateTo('https://zoomubik.com/notificaciones/');
                     }),
-                    _cuentaOpcion(icon: Icons.star_outline_rounded, color: const Color(0xFFF5B301), title: 'Valóranos', subtitle: Platform.isIOS ? 'Danos tu opinión en la App Store' : 'Danos tu opinión en Google Play', onTap: () async {
+                    _cuentaOpcion(icon: Icons.star_outline_rounded, color: const Color(0xFFF5B301), title: 'Valóranos', subtitle: 'Danos tu opinión', onTap: () async {
                       Navigator.pop(context);
                       try {
                         await InAppReview.instance.openStoreListing(appStoreId: '6760907092');
@@ -913,7 +913,7 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                         debugPrint('[valoranos] fallo: $e');
                       }
                     }),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 2),
                     _cuentaOpcion(icon: Icons.logout_rounded, color: const Color(0xFFFF3B30), title: 'Cerrar sesión', danger: true, onTap: () {
                       Navigator.pop(context);
                       _cerrarSesionInmediato();
@@ -934,7 +934,7 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
 
   Widget _cuentaOpcion({required IconData icon, required Color color, required String title, String? subtitle, required VoidCallback onTap, bool danger = false, int badge = 0}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -942,11 +942,11 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             child: Row(
               children: [
                 Container(
-                  width: 40, height: 40,
+                  width: 38, height: 38,
                   decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(12)),
                   child: Icon(icon, color: color, size: 22),
                 ),
