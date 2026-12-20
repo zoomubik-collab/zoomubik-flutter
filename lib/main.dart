@@ -772,7 +772,10 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (_) => Container(
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.92),
+      builder: (ctx) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(textScaler: MediaQuery.of(ctx).textScaler.clamp(maxScaleFactor: 1.0)),
+        child: Container(
         decoration: const BoxDecoration(
           color: Color(0xFFF8FAFC),
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -814,8 +817,10 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
-              Padding(
+              const SizedBox(height: 14),
+              Flexible(
+                child: SingleChildScrollView(
+              child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
                   children: [
@@ -916,17 +921,20 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+                ),
+              ),
+              const SizedBox(height: 8),
             ],
           ),
         ),
+      ),
       ),
     );
   }
 
   Widget _cuentaOpcion({required IconData icon, required Color color, required String title, String? subtitle, required VoidCallback onTap, bool danger = false, int badge = 0}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -934,7 +942,7 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             child: Row(
               children: [
                 Container(
@@ -950,7 +958,7 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
                       Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: danger ? const Color(0xFFFF3B30) : const Color(0xFF1A2942))),
                       if (subtitle != null) ...[
                         const SizedBox(height: 2),
-                        Text(subtitle, style: TextStyle(fontSize: 12.5, color: Colors.grey[500])),
+                        Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: Colors.grey[500])),
                       ],
                     ],
                   ),
