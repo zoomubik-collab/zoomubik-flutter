@@ -689,6 +689,21 @@ class _WebPageState extends State<WebPage> with WidgetsBindingObserver {
       return;
     }
     if (index == 4) {
+      // 1.2.14: antes de abrir "Mi cuenta" se confirma la sesion con el servidor.
+      // Tras cerrar sesion (o si el WebView pierde la cookie) la app tarda hasta
+      // ~25 s en darse cuenta y el desplegable salia sin usuario, tapando el login.
+      // Si el servidor dice 0 se abre el login; si no responde (null) se mantiene
+      // lo que ya sabiamos, para no echar a nadie por un fallo de red.
+      int? uidCuenta;
+      try {
+        uidCuenta = await _getUserIdViaAjax().timeout(const Duration(milliseconds: 1500));
+      } catch (_) {
+        uidCuenta = null;
+      }
+      if (uidCuenta == 0 || (uidCuenta == null && _lastUserId == 0)) {
+        _triggerLoginModal();
+        return;
+      }
       _showCuentaSheet();
       return;
     }
